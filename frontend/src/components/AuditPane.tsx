@@ -12,6 +12,7 @@ import { SummaryMetrics } from "./SummaryMetrics";
 interface AuditPaneProps {
   status: AuditStatus;
   result: AnalyzeResponse | null;
+  sourceBrief: string;
   error: string | null;
   activeKey: string | null;
   flashNonce: number;
@@ -32,9 +33,9 @@ export function AuditPane(props: AuditPaneProps) {
       ref={props.scrollRef}
       aria-labelledby="audit-heading"
       aria-busy={status === "loading"}
-      className="flex-1 bg-paper lg:min-h-0 lg:w-[55%] lg:overflow-y-auto"
+      className="min-w-0 flex-1 overflow-x-hidden bg-paper lg:min-h-0 lg:w-[55%] lg:overflow-y-auto"
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-5 py-5">
+      <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4 px-5 py-5">
         <div className="flex items-baseline justify-between">
           <h2 id="audit-heading" className="font-serif text-lg font-medium">
             Audit
@@ -54,15 +55,16 @@ export function AuditPane(props: AuditPaneProps) {
           <>
             <SummaryMetrics result={result} />
             <ContradictionsPanel contradictions={result.contradictions} />
-            <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-3">
               <h3 className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">Field evidence</h3>
-              <div className="grid gap-3 2xl:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 2xl:grid-cols-[repeat(2,minmax(0,1fr))]">
                 {result.fields.map((field) => {
                   const key = fieldKey(field.name);
                   return (
                     <FieldCard
                       key={field.name}
                       field={field}
+                      sourceBrief={props.sourceBrief}
                       active={activeKey === key}
                       flashNonce={flashNonce}
                       onSelect={() => props.onSelectField(key)}

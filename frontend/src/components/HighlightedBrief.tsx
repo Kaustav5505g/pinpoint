@@ -8,7 +8,7 @@ interface HighlightedBriefProps {
   ranges: HighlightRange[];
   activeKey: string | null;
   flashNonce: number;
-  onSelect: (key: string) => void;
+  onSelect: (key: string, segmentStart?: number) => void;
   containerRef: Ref<HTMLDivElement>;
 }
 
@@ -19,7 +19,7 @@ export function HighlightedBrief({ text, ranges, activeKey, flashNonce, onSelect
   return (
     <div
       ref={containerRef}
-      className="whitespace-pre-wrap break-words font-mono text-sm leading-8 text-zinc-800"
+      className="min-w-0 whitespace-pre-wrap break-words font-mono text-sm leading-8 text-zinc-800"
       aria-label="Brief with evidence highlights"
     >
       {segments.map((seg) => {
@@ -33,7 +33,7 @@ export function HighlightedBrief({ text, ranges, activeKey, flashNonce, onSelect
         const handleKey = (e: KeyboardEvent<HTMLSpanElement>) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onSelect(primary.key);
+            onSelect(primary.key, seg.start);
           }
         };
 
@@ -41,11 +41,12 @@ export function HighlightedBrief({ text, ranges, activeKey, flashNonce, onSelect
           <span
             key={`${seg.start}-${isActive ? flashNonce : 0}`}
             data-keys={seg.ranges.map((r) => r.key).join(" ")}
+            data-start={seg.start}
             role="button"
             tabIndex={firstForKey ? 0 : -1}
             aria-label={`${primary.label} — ${STATE_STYLES[primary.state].label}. Show in audit.`}
             title={seg.ranges.map((r) => r.label).join(" · ")}
-            onClick={() => onSelect(primary.key)}
+            onClick={() => onSelect(primary.key, seg.start)}
             onKeyDown={handleKey}
             className={cn(
               "cursor-pointer rounded-[3px] px-px underline decoration-2 underline-offset-[5px] transition-colors focus-visible:outline-2 focus-visible:outline-zinc-900",

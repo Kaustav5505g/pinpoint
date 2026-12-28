@@ -16,7 +16,7 @@ interface BriefPaneProps {
   ranges: HighlightRange[];
   activeKey: string | null;
   flashNonce: number;
-  onSelect: (key: string) => void;
+  onSelect: (key: string, segmentStart?: number) => void;
   previewRef: Ref<HTMLDivElement>;
 }
 
@@ -49,7 +49,7 @@ export function BriefPane(props: BriefPaneProps) {
   return (
     <section
       aria-labelledby="brief-heading"
-      className="flex min-h-[60vh] flex-col border-zinc-300 lg:min-h-0 lg:w-[45%] lg:border-r"
+      className="flex min-w-0 min-h-[60vh] flex-col border-zinc-300 lg:min-h-0 lg:w-[45%] lg:border-r"
     >
       <div className="flex items-center justify-between gap-3 border-b border-zinc-300 px-5 py-3">
         <div className="flex items-baseline gap-3">
@@ -94,7 +94,7 @@ export function BriefPane(props: BriefPaneProps) {
 
       <div className="relative min-h-0 flex-1 overflow-y-auto bg-sheet">
         {showPreview ? (
-          <div className="px-6 py-5">
+          <div className="min-w-0 px-6 py-5">
             <HighlightedBrief
               text={brief}
               ranges={ranges}

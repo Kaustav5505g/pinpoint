@@ -44,28 +44,30 @@ function SourceStatus({ status, result }: { status: AuditStatus; result: Analyze
   }
   if (result.source === "llm") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-emerald-700">
+      <span
+        title={result.model_used ?? "unknown model"}
+        className="inline-flex max-w-72 shrink-0 items-center gap-1.5 truncate rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-emerald-700"
+      >
         <span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
-        LLM · {result.model_used ?? "unknown model"}
+        <span className="truncate">LLM · {result.model_used ?? "unknown model"}</span>
       </span>
     );
   }
+  const reason = result.fallback_reason ?? "NIM unavailable; deterministic rules used";
   return (
-    <span className="group relative inline-flex">
+    <span className="inline-flex max-w-80 min-w-0 shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-amber-800">
       <span
-        tabIndex={0}
-        aria-describedby="fallback-reason"
-        className="inline-flex cursor-help items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
+        className="inline-flex shrink-0 items-center gap-1.5"
       >
         <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
         Fallback · rule-based
       </span>
       <span
-        id="fallback-reason"
-        role="tooltip"
-        className="pointer-events-none absolute right-0 top-full z-20 mt-2 w-72 rounded-md border border-zinc-200 bg-sheet p-3 font-serif text-sm leading-relaxed text-zinc-700 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        title={reason}
+        aria-label={`Fallback reason: ${reason}`}
+        className="min-w-0 max-w-48 truncate border-l border-amber-300 pl-2"
       >
-        {result.fallback_reason ?? "The LLM was unavailable, so a deterministic rule-based analyzer produced this audit."}
+        {reason}
       </span>
     </span>
   );
@@ -76,7 +78,7 @@ export function TopBar(props: TopBarProps) {
   const loading = status === "loading";
 
   return (
-    <header className="flex flex-col gap-3 border-b border-zinc-300 bg-sheet px-4 py-3 lg:h-16 lg:flex-row lg:items-center lg:gap-6 lg:py-0">
+    <header className="flex min-w-0 flex-col gap-3 border-b border-zinc-300 bg-sheet px-4 py-3 xl:h-16 xl:flex-row xl:items-center xl:gap-6 xl:py-0">
       <div className="flex shrink-0 items-center gap-2.5">
         <Crosshair className="size-5 text-zinc-900" aria-hidden="true" />
         <div className="flex items-baseline gap-2">
@@ -108,13 +110,13 @@ export function TopBar(props: TopBarProps) {
         ))}
       </nav>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex w-full min-w-0 shrink-0 flex-nowrap items-center gap-2 overflow-x-auto xl:w-auto">
         <SourceStatus status={status} result={result} />
         <button
           type="button"
           onClick={onCopyRaw}
           disabled={!canAudit}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-sheet px-2.5 py-1.5 font-mono text-xs text-zinc-700 hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-sheet px-2.5 py-1.5 font-mono text-xs text-zinc-700 hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-40"
         >
           {copiedRaw ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
           {copiedRaw ? "Copied" : "Copy raw"}
@@ -123,7 +125,7 @@ export function TopBar(props: TopBarProps) {
           type="button"
           onClick={onExport}
           disabled={!result}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-sheet px-2.5 py-1.5 font-mono text-xs text-zinc-700 hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-300 bg-sheet px-2.5 py-1.5 font-mono text-xs text-zinc-700 hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-40"
         >
           <Download className="size-3.5" aria-hidden="true" />
           Export JSON
@@ -132,7 +134,7 @@ export function TopBar(props: TopBarProps) {
           type="button"
           onClick={onAudit}
           disabled={!canAudit || loading}
-          className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 font-mono text-xs font-medium text-zinc-50 hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-zinc-900 px-3 py-1.5 font-mono text-xs font-medium text-zinc-50 hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-40"
         >
           {loading ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
           {loading ? "Auditing…" : "Run audit"}

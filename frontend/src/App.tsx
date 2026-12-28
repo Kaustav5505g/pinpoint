@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { AnalyzeResponse } from "./types/audit";
 import { analyzeBrief, AnalyzeError } from "./api/analyze";
 import { PRESET_BRIEFS } from "./lib/presets";
-import type { HighlightRange } from "./lib/segments";
+import { snapRangeToWordBoundaries, type HighlightRange } from "./lib/segments";
+import { sourceSpanToUtf16 } from "./lib/spans";
 import { copyText, deliverableKey, fieldKey, prefersReducedMotion } from "./lib/utils";
 import { AuditPane } from "./components/AuditPane";
 import { BriefPane } from "./components/BriefPane";
@@ -29,18 +30,55 @@ export default function App() {
 
   const ranges = useMemo<HighlightRange[]>(() => {
     if (!result || !spansValid) return [];
-    const matches = (start: number, end: number, quote: string | null) =>
-      quote !== null && brief.slice(start, end) === quote;
-    const fieldRanges = result.fields.flatMap((f) =>
-      f.span && f.state !== "missing" && matches(f.span.start, f.span.end, f.quote)
-        ? [{ key: fieldKey(f.name), label: f.name, state: f.state, start: f.span.start, end: f.span.end }]
-        : [],
-    );
-    const deliverableRanges = result.deliverables.flatMap((d) =>
-      d.span && d.state !== "missing" && matches(d.span.start, d.span.end, d.quote)
-        ? [{ key: deliverableKey(d.id), label: `Deliverable · ${d.title}`, state: d.state, start: d.span.start, end: d.span.end }]
-        : [],
-    );
+    const makeRange = (
+      key: string,
+      label: string,
+      state: "confirmed" | "unclear" | "missing",
+      start: number,
+      end: number,
+      quote: string | null,
+    ): HighlightRange | null => {
+      if (state === "missing" || quote === null) return null;
+      const sourceRange = sourceSpanToUtf16(brief, start, end);
+      if (!sourceRange || sourceRange.start === sourceRange.end || brief.slice(sourceRange.start, sourceRange.end) !== quote) {
+        return null;
+      }
+      const display = snapRangeToWordBoundaries(brief, sourceRange.start, sourceRange.end);
+      return {
+        key,
+        label,
+        state,
+        start: sourceRange.start,
+        end: sourceRange.end,
+        displayStart: display.start,
+        displayEnd: display.end,
+        boundaryAdjusted: display.adjusted,
+      };
+    };
+    const fieldRanges = result.fields.flatMap((field) => {
+      if (!field.span) return [];
+      const range = makeRange(
+        fieldKey(field.name),
+        field.name,
+        field.state,
+        field.span.start,
+        field.span.end,
+        field.quote,
+      );
+      return range ? [range] : [];
+    });
+    const deliverableRanges = result.deliverables.flatMap((item) => {
+      if (!item.span) return [];
+      const range = makeRange(
+        deliverableKey(item.id),
+        `Deliverable · ${item.title}`,
+        item.state,
+        item.span.start,
+        item.span.end,
+        item.quote,
+      );
+      return range ? [range] : [];
+    });
     return [...fieldRanges, ...deliverableRanges];
   }, [result, spansValid, brief]);
 
@@ -100,10 +138,17 @@ export default function App() {
     setFlashNonce((n) => n + 1);
   };
 
-  const selectFromBrief = (key: string) => {
+  const selectFromBrief = (key: string, segmentStart?: number) => {
     focusKey(key);
     const cardKey = key.startsWith("d-") ? fieldKey("Deliverables") : key;
-    cardRefs.current.get(cardKey)?.scrollIntoView({ behavior: behavior(), block: "center" });
+    requestAnimationFrame(() => {
+      const segmentSelector =
+        segmentStart === undefined
+          ? `[data-keys~="${key}"]`
+          : `[data-keys~="${key}"][data-start="${segmentStart}"]`;
+      previewRef.current?.querySelector<HTMLElement>(segmentSelector)?.focus({ preventScroll: true });
+      cardRefs.current.get(cardKey)?.scrollIntoView({ behavior: behavior(), block: "center" });
+    });
   };
 
   const locateInBrief = (key: string) => {
@@ -113,6 +158,7 @@ export default function App() {
     requestAnimationFrame(() => {
       const el = previewRef.current?.querySelector<HTMLElement>(`[data-keys~="${key}"]`);
       el?.scrollIntoView({ behavior: behavior(), block: "center" });
+      el?.focus({ preventScroll: true });
     });
   };
 
@@ -154,7 +200,7 @@ export default function App() {
         copiedRaw={copiedRaw}
         onExport={handleExport}
       />
-      <main className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+      <main className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-row">
         <BriefPane
           brief={brief}
           onChange={handleChange}
@@ -173,6 +219,7 @@ export default function App() {
         <AuditPane
           status={status}
           result={brief.length === 0 && status !== "loading" ? null : result}
+          sourceBrief={auditedBrief ?? ""}
           error={error}
           activeKey={activeKey}
           flashNonce={flashNonce}
