@@ -25,11 +25,17 @@ _PATTERNS: dict[str, list[re.Pattern[str]]] = {
         )
     ],
     "Audience": [re.compile(r"(?:for|target(?:ing)?|audience|users|customers)\s+[^\n.!?]{3,60}", re.I)],
+    "Content & Assets": [
+        re.compile(r"(?:copy|branding|assets|media|brand guidelines)[^\n.!?]{0,60}", re.I)
+    ],
     "Platform & Constraints": [
         re.compile(
-            r"(?:ios|android|web|react|next\.?js|wordpress|shopify|mobile|desktop|accessibility|wcag)[^\n.!?]{0,50}",
+            r"\b(?:ios|android|mobile\s+and\s+web|web|react|next\.?js|wordpress|shopify|mobile|desktop|accessibility|wcag)\b[^\n.!?]{0,40}",
             re.I,
         )
+    ],
+    "Approval Criteria": [
+        re.compile(r"(?:final\s+)?sign-?off[^\n.!?]{0,60}|approv(?:al|ed)[^\n.!?]{0,60}", re.I)
     ],
 }
 
