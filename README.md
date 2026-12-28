@@ -1,6 +1,9 @@
-<p align="center">
-  <img src="assets/pinpoint-logo.png" alt="Pinpoint — Brief audit workbench" width="520" />
+<p>
+  <img src="./assets/pinpoint-logo.png" alt="Pinpoint logo" width="180" />
 </p>
+
+# Pinpoint
+**Brief Audit Workbench** — split-view project-brief auditor that pairs a client's brief with structured, evidence-backed breakdowns.
 
 # Pinpoint
 
