@@ -14,29 +14,34 @@ Pinpoint is a split-view project-brief auditor: it is designed to show a client'
    pip install -r requirements.txt
    ```
 
-2. Configure `NVIDIA_API_KEY` (keep the real key out of Git). A local `.env` file can contain:
-
-   ```dotenv
-   NVIDIA_API_KEY=your_nvidia_api_key
-   ```
-
-   The backend does not load `.env` automatically, and `python-dotenv` is not a dependency. Use the manual PowerShell environment export below before starting the server:
+2. Create a local environment file from the tracked template and replace the placeholder with your NVIDIA key:
 
    ```powershell
-   $env:NVIDIA_API_KEY = "your_nvidia_api_key"
+   Copy-Item .env.example .env
    ```
 
-3. Build the frontend from `frontend/`, then start the server from the repository root:
+   `.env` is ignored by Git. The backend does not load it automatically, and `python-dotenv` is not installed; export the settings into the server process manually.
+
+3. If frontend files are available, build them before starting the server:
 
    ```powershell
    cd frontend
    npm install
    npm run build
    cd ..
-   uvicorn backend.main:app --reload --port 8000
    ```
 
    The `frontend/` directory in this checkout does not yet contain `package.json`, so its install/build commands are pending frontend integration. The API can run without a frontend build.
+
+4. From the repository root, export the settings and launch the server:
+
+   ```powershell
+   $env:NVIDIA_API_KEY = "nvapi-your-key-here"
+   $env:NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
+   uvicorn backend.main:app --reload --port 8000
+   ```
+
+   Replace the key placeholder with your real key. To exercise the no-key fallback, leave `NVIDIA_API_KEY` unset instead.
 
 FastAPI exposes `/api/health` and `/api/analyze`. When `frontend/dist/` exists, the same service serves the frontend at `/` (and its assets) while keeping the API under `/api/*`; a separate frontend server is not required for the built app.
 
@@ -75,6 +80,13 @@ Frontend scaffolding with v0 is planned; frontend integration is pending in this
 - `catering-inquiry`
 
 A local CLI quick-check ran the deterministic fallback against all six fixtures and checked that every response contains the locked eight fields, every non-null field/deliverable span is in bounds and matches its quote, and an unverified field is not `confirmed`. The reported check passed. A repeatable regression command/CI job is not yet checked in.
+
+Repository hygiene: `.gitignore` excludes `.env` and `.env.*`, with an exception for the placeholder `.env.example` template.
+
+`backend/extractor.py` immediately uses the fallback when the API key is absent. HTTP/network errors (including rejected credentials) and request timeouts are caught and returned as `source: "fallback"` with a `fallback_reason`. This behavior has been reviewed in code; live API/UI checks are pending. Once the frontend is wired, verify both modes:
+
+1. Leave `NVIDIA_API_KEY` unset; confirm the fallback badge and deterministic audit.
+2. Set a valid `NVIDIA_API_KEY`; confirm `source: "llm"` and the expected `model_used`.
 
 The backend has been run locally with Uvicorn at `127.0.0.1:8000`. Individual `/api/health` and `/api/analyze` live smoke logs are pending. Frontend build/deployment, a deployed link, and a demo video are also pending.
 
