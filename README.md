@@ -1,7 +1,5 @@
 ![Pinpoint — Brief Audit Workbench](assets/pinpoint-logo.png)
 
-![Pinpoint — Brief Audit Workbench](assets/pinpoint-logo.png)
-
 # Pinpoint
 
 **Brief Audit Workbench** — A split-view project-brief auditor that pairs a client's brief with structured, evidence-backed breakdowns.
