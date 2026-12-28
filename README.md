@@ -2,7 +2,7 @@
 
 ## What Pinpoint Does & Quickstart
 
-Pinpoint is a split-view project-brief auditor: it is designed to show a client's brief alongside a structured, evidence-backed view of what is known, unclear, or missing. Its locked eight-field contract is `Goal`, `Deliverables`, `Audience`, `Deadline`, `Budget`, `Content & Assets`, `Platform & Constraints`, and `Approval Criteria`. The current checkout contains the FastAPI backend; the frontend source/build and deployed experience are still pending.
+Pinpoint is a split-view project-brief auditor that pairs a client's brief with a structured, evidence-backed breakdown of what is confirmed, unclear, or missing across its locked eight-field contract: `Goal`, `Deliverables`, `Audience`, `Deadline`, `Budget`, `Content & Assets`, `Platform & Constraints`, and `Approval Criteria`. It runs as a single-service FastAPI application: FastAPI serves `/api/health` and `/api/analyze`, and, when `frontend/dist/` exists, serves the Vite build at `/` with SPA fallback routing.
 
 ### Run locally
 
@@ -14,59 +14,67 @@ Pinpoint is a split-view project-brief auditor: it is designed to show a client'
    pip install -r requirements.txt
    ```
 
-2. Create a local environment file from the tracked template and replace the placeholder with your NVIDIA key:
+2. Create a local environment file from the tracked template and replace its key placeholder:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-   `.env` is ignored by Git. The backend does not load it automatically, and `python-dotenv` is not installed; export the settings into the server process manually.
+   `.env` is ignored by Git. The backend reads process environment variables directly; it does not load `.env` automatically, and `python-dotenv` is not installed.
 
-3. If frontend files are available, build them before starting the server:
+3. Install/build the frontend from `frontend/`:
 
    ```powershell
-   cd frontend
    npm install
    npm run build
-   cd ..
    ```
 
-   The `frontend/` directory in this checkout does not yet contain `package.json`, so its install/build commands are pending frontend integration. The API can run without a frontend build.
+   If the global `npm` launcher fails in this Windows environment, use Node's bundled npm CLI:
 
-4. From the repository root, export the settings and launch the server:
+   ```powershell
+   $npm = "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js"
+   Push-Location "frontend"
+   node $npm install
+   node $npm run build
+   Pop-Location
+   ```
+
+   The bundled-CLI production build and TypeScript check have been verified. `npm install` is only needed when restoring dependencies.
+
+4. From the repository root, export the settings and launch the integrated service:
 
    ```powershell
    $env:NVIDIA_API_KEY = "nvapi-your-key-here"
    $env:NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
-   uvicorn backend.main:app --reload --port 8000
+   uvicorn backend.main:app --host 127.0.0.1 --port 8001
    ```
 
-   Replace the key placeholder with your real key. To exercise the no-key fallback, leave `NVIDIA_API_KEY` unset instead.
-
-FastAPI exposes `/api/health` and `/api/analyze`. When `frontend/dist/` exists, the same service serves the frontend at `/` (and its assets) while keeping the API under `/api/*`; a separate frontend server is not required for the built app.
+   Replace the key placeholder with a valid key. For deterministic fallback mode, leave `NVIDIA_API_KEY` unset. Open `http://127.0.0.1:8001/`. Use the FastAPI service for integrated audit/API checks; the standalone Vite preview on `:4173` does not proxy `/api/*`.
 
 ## Architecture & Verification Invariants
 
-- `backend/schemas.py` defines the response models and the locked `FIELD_NAMES` list.
-- `backend/verifier.py` grounds extracted quotes in the original brief, computes spans, flags vague language, and normalizes the response to all eight fields.
+- `backend/schemas.py` defines the response models and locked `FIELD_NAMES`.
+- `backend/verifier.py` grounds quotes in the submitted brief, computes spans, flags vague language, and normalizes responses to all eight fields.
 - `backend/fallback.py` supplies deterministic, rule-based extraction and clarifying questions when the model is unavailable.
-- `backend/extractor.py` calls NVIDIA NIM when configured, parses the response, and falls back on missing credentials or handled request/timeout/response errors.
-- `backend/main.py` defines the FastAPI endpoints and conditionally serves `frontend/dist/` from the same service.
+- `backend/extractor.py` calls NVIDIA NIM when configured and returns the fallback for a missing key or handled request, timeout, and response errors.
+- `backend/main.py` defines the API endpoints and conditionally serves `frontend/dist/`, including the SPA fallback route.
+- `frontend/src/` renders the workbench, responsive evidence cards, visible source/fallback status, and active span navigation.
+- `frontend/src/lib/spans.ts` maps backend code-point offsets to browser UTF-16 offsets so preceding emoji do not break highlighting. `frontend/src/lib/segments.ts` expands display highlights to word boundaries without changing the exact quote or source range.
 
-For every non-null quote span, the server verifies the half-open range `[start, end)` against the submitted brief:
+For each non-null verified quote span, the server uses the half-open, zero-based code-point range `[start, end)` and checks:
 
 ```text
 0 <= start <= end <= len(brief)
 brief[start:end] == quote
 ```
 
-An unverified field cannot remain `confirmed`; a field with detected vague language is also downgraded from `confirmed`. Missing evidence is represented as unclear or missing rather than a grounded confirmation.
+In the UI, highlights are expanded visually to clean word boundaries when needed; the card retains the exact quote and original code-point range and notes when the highlight was extended. The UI also reports a span mismatch instead of presenting it as a verified match. An unverified or vague field cannot stay `confirmed`.
 
-## Model & API
+## Model, API & AI Tool Disclosure
 
-The primary model is NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` (configurable with `NVIDIA_MODEL`). Without `NVIDIA_API_KEY`, analysis uses the deterministic fallback and returns `source: "fallback"` with a `fallback_reason`. Handled network, timeout, or response parsing/validation failures also use that fallback. Successful model responses are marked `source: "llm"`.
+The primary model is NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` (configurable with `NVIDIA_MODEL`). A missing `NVIDIA_API_KEY` immediately selects deterministic fallback and sets `source: "fallback"` plus `fallback_reason`. Handled network/HTTP errors, timeouts, and response parsing/validation errors also select fallback. Successful model responses use `source: "llm"` and report `model_used`.
 
-Frontend scaffolding with v0 is planned; frontend integration is pending in this checkout. GitHub Copilot was used as a coding assistant. Generated and assisted work is subject to manual review; the server-side verification invariants and fixture checks are used to validate extraction output. Client briefs are sent to NVIDIA NIM only when an API key is configured; the local fallback does not require that call.
+v0 was used for frontend scaffolding. GitHub Copilot and other LLM coding assistants supported drafting and debugging; assisted output was manually reviewed. Client briefs are sent to NVIDIA NIM only when an API key is configured; the local fallback does not make that call. Never commit `.env` or secret tokens.
 
 ## Test & Verification Evidence
 
@@ -79,24 +87,32 @@ Frontend scaffolding with v0 is planned; frontend integration is pending in this
 - `prompt-injection`
 - `catering-inquiry`
 
-A local CLI quick-check ran the deterministic fallback against all six fixtures and checked that every response contains the locked eight fields, every non-null field/deliverable span is in bounds and matches its quote, and an unverified field is not `confirmed`. The reported check passed. A repeatable regression command/CI job is not yet checked in.
+Round 2 checks and evidence:
 
-Repository hygiene: `.gitignore` excludes `.env` and `.env.*`, with an exception for the placeholder `.env.example` template.
+- **Fallback and span invariants:** A local CLI quick-check was reported passing across all six fixtures: all eight fields, in-bounds spans matching their quotes, and no `confirmed` state on unverified fields. A reusable CLI/CI regression runner is not checked in yet.
+- **Production build:** `node $npm run build` passed using Node's bundled `npm-cli.js`; this runs `tsc --noEmit` and `vite build`.
+- **Single-service fallback:** A local browser audit through FastAPI with `NVIDIA_API_KEY` unset showed the eight-field result, `Fallback · rule-based`, and `NVIDIA_API_KEY not set`. `/api/health` has not been separately smoke-tested.
+- **Responsive layout and navigation:** Browser checks at `390px`, `1280px`, and `1920px` showed no horizontal overflow in the page, audit pane, grid, or cards. The two-column field grid appears at the widest viewport. Card/highlight navigation set active focus and scrolled between evidence and the brief.
+- **Unicode spans:** A local brief with an emoji before quoted evidence retained the correct exact quote and highlight using code-point-to-UTF-16 mapping.
+- **Still pending:** Live LLM mode with a valid key, runtime tests for rejected-key/network/timeout fallback, deployed URL, demo video, and final proof screenshots.
 
-`backend/extractor.py` immediately uses the fallback when the API key is absent. HTTP/network errors (including rejected credentials) and request timeouts are caught and returned as `source: "fallback"` with a `fallback_reason`. This behavior has been reviewed in code; live API/UI checks are pending. Once the frontend is wired, verify both modes:
+Repository hygiene: `.gitignore` excludes `.env`, `.env.*`, `frontend/dist/`, and `frontend/node_modules/`, while allowing `.env.example`. The unused v0 placeholder assets have been removed from `frontend/public/`.
 
-1. Leave `NVIDIA_API_KEY` unset; confirm the fallback badge and deterministic audit.
-2. Set a valid `NVIDIA_API_KEY`; confirm `source: "llm"` and the expected `model_used`.
+## Round 2 Proof
 
-The backend has been run locally with Uvicorn at `127.0.0.1:8000`. Individual `/api/health` and `/api/analyze` live smoke logs are pending. Frontend build/deployment, a deployed link, and a demo video are also pending.
+Compressed screenshots have not yet been added. Add captures under `docs/screenshots/` when ready:
+
+- `docs/screenshots/workbench-desktop.png` — FastAPI-served workbench with audit cards and status indicators.
+- `docs/screenshots/span-emoji-highlight.png` — Emoji-aware evidence highlight and active navigation.
+- `docs/screenshots/mobile-390px.png` — Narrow viewport with no horizontal overflow.
 
 ## Round 1 → Round 2 Changes & Per-Member Contributions
 
-Round 1 proposed a project-brief auditor with deterministic quote/span grounding and fallback support. Round 2 turns that proposal into a working backend foundation: a fixed response contract, quote verifier, rule-based fallback, NVIDIA NIM extractor, FastAPI health/analyze endpoints, and six fixture briefs. The frontend integration and deployed, end-to-end experience remain outstanding in this checkout.
+Round 1 proposed a project-brief auditor with deterministic quote/span grounding and fallback support. Round 2 delivers the backend foundation (schemas, verifier, fallback, NIM extractor, and FastAPI endpoints), six fixtures, and the integrated single-service Vite/React audit UI with responsive evidence cards, visible fallback status, and emoji-aware span highlighting.
 
 **Team lunatic — Round 2 ownership**
 
-- **Kaustav Paul:** sole Round 2 contributor; backend schemas, span verifier, fallback, NIM extractor, FastAPI entrypoint, fixtures, and frontend integration/documentation.
+- **Kaustav Paul:** sole Round 2 contributor; backend schemas, span verifier, fallback, NIM extractor, FastAPI serving, fixtures, frontend UI/offset polish, build workaround, and documentation.
 
 ## Exact 3 Improvements for Round 3
 
