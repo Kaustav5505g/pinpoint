@@ -153,16 +153,6 @@ Successful model responses use:
 }
 ```
 
-## AI Tool Disclosure
-
-- v0 was used for frontend scaffolding.
-- GitHub Copilot and other LLM coding assistants supported drafting and debugging.
-- AI-assisted output was manually reviewed.
-
-Client briefs are sent to NVIDIA NIM only when an API key is configured. The local fallback does not make that external API call.
-
-**Security:** Never commit `.env` files or secret tokens.
-
 ## Testing & Verification Evidence
 
 `tests/fixtures.json` contains six representative briefs:
