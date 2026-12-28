@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/pinpoint-logo.png" alt="Pinpoint — Brief audit workbench" width="520" />
+</p>
+
 # Pinpoint
 
 ## What Pinpoint Does & Quickstart
