@@ -1,4 +1,4 @@
-import { Check, Copy, Crosshair, Download, Loader2, Play } from "lucide-react";
+import { Check, Copy, Download, Loader2, Play } from "lucide-react";
 import type { AnalyzeResponse } from "../types/audit";
 import { PRESET_BRIEFS } from "../lib/presets";
 import { cn } from "../lib/utils";
@@ -15,6 +15,30 @@ interface TopBarProps {
   onCopyRaw: () => void;
   copiedRaw: boolean;
   onExport: () => void;
+}
+
+function PinpointLogo() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5 shrink-0 text-zinc-900"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+      <line x1="12" y1="2" x2="12" y2="6" />
+      <line x1="12" y1="18" x2="12" y2="22" />
+      <line x1="2" y1="12" x2="6" y2="12" />
+      <line x1="18" y1="12" x2="22" y2="12" />
+    </svg>
+  );
 }
 
 function SourceStatus({ status, result }: { status: AuditStatus; result: AnalyzeResponse | null }) {
@@ -73,7 +97,7 @@ export function TopBar(props: TopBarProps) {
   return (
     <header className="flex min-w-0 flex-col gap-3 border-b border-zinc-300 bg-sheet px-4 py-3 xl:h-16 xl:flex-row xl:items-center xl:gap-6 xl:py-0">
       <div className="flex shrink-0 items-center gap-2.5">
-        <Crosshair className="size-5 text-zinc-900" aria-hidden="true" />
+        <PinpointLogo />
         <div className="flex items-baseline gap-2">
           <h1 className="font-serif text-xl font-semibold tracking-tight">Pinpoint</h1>
           <span className="hidden font-mono text-[11px] uppercase tracking-widest text-zinc-500 sm:inline">
