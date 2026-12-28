@@ -5,11 +5,32 @@ from .schemas import AnalyzeResponse, AuditField, ClientQuestion, DeliverableIte
 from .verifier import find_exact_span, verify_response
 
 _PATTERNS: dict[str, list[re.Pattern[str]]] = {
-    "Goal": [re.compile(r"(?:build|create|redesign|launch|need)\s+[^\n.!?]{3,90}", re.I)],
+    "Goal": [
+        re.compile(
+            r"(?:want|need|build|create|redesign|refresh|rebuild|develop|launch)\s+[^\n.!?]{3,90}",
+            re.I,
+        )
+    ],
+    "Deliverables": [
+        re.compile(
+            r"(?:website|site|app|menu|catalog|ordering|order\s+(?:cakes|pastries|online)|checkout|dashboard)[^\n.!?]{0,60}",
+            re.I,
+        )
+    ],
     "Deadline": [re.compile(r"(?:by|before|due|launch(?:ing)?\s+(?:on|by)|deadline)\s+[^\n.!?]{2,40}", re.I)],
-    "Budget": [re.compile(r"(?:\$|₹|€|£|usd|inr)\s?\d[\d,\.]*\s*(?:k|m|lakhs?|crores?)?|\bbudget[^\n.!?]{0,30}", re.I)],
+    "Budget": [
+        re.compile(
+            r"(?:[$₹€£]|usd|inr)\s?\d[\d,\.]*\s*(?:k|m|lakhs?|crores?)?|\bbudget[^\n.!?]{0,30}",
+            re.I,
+        )
+    ],
     "Audience": [re.compile(r"(?:for|target(?:ing)?|audience|users|customers)\s+[^\n.!?]{3,60}", re.I)],
-    "Platform & Constraints": [re.compile(r"(?:ios|android|web|react|next\.?js|wordpress|shopify|mobile|desktop|accessibility|wcag)[^\n.!?]{0,50}", re.I)],
+    "Platform & Constraints": [
+        re.compile(
+            r"(?:ios|android|web|react|next\.?js|wordpress|shopify|mobile|desktop|accessibility|wcag)[^\n.!?]{0,50}",
+            re.I,
+        )
+    ],
 }
 
 _DEFAULT_QUESTIONS: dict[str, tuple[str, str]] = {
@@ -65,7 +86,11 @@ def run_fallback(brief: str, reason: str = "deterministic fallback active") -> A
     deliverables: list[DeliverableItem] = []
     for i, line in enumerate(re.split(r"[\n•\-]+", brief)):
         cleaned = line.strip(" *.\t")
-        if len(cleaned) >= 12 and re.search(r"\b(page|landing|dashboard|api|auth|checkout|app|site|design|copy|export)\b", cleaned, re.I):
+        if len(cleaned) >= 12 and re.search(
+            r"\b(page|landing|dashboard|api|auth|checkout|app|site|website|order|cakes?|pastries|menu|design|copy|export)\b",
+            cleaned,
+            re.I,
+        ):
             q, _, _ = find_exact_span(brief, cleaned[:80])
             deliverables.append(
                 DeliverableItem(

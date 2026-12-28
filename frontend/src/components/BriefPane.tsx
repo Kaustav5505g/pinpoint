@@ -133,7 +133,7 @@ export function BriefPane(props: BriefPaneProps) {
             Unclear
           </span>
           <span className="hidden text-zinc-500 sm:inline">
-            {showPreview ? "Toggle off to edit" : "⌘/Ctrl + Enter to audit"}
+            {showPreview ? "Click to edit" : "Ctrl + Enter to audit"}
           </span>
         </div>
         <button

@@ -55,20 +55,13 @@ function SourceStatus({ status, result }: { status: AuditStatus; result: Analyze
   }
   const reason = result.fallback_reason ?? "NIM unavailable; deterministic rules used";
   return (
-    <span className="inline-flex max-w-80 min-w-0 shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-amber-800">
-      <span
-        className="inline-flex shrink-0 items-center gap-1.5"
-      >
-        <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-        Fallback · rule-based
-      </span>
-      <span
-        title={reason}
-        aria-label={`Fallback reason: ${reason}`}
-        className="min-w-0 max-w-48 truncate border-l border-amber-300 pl-2"
-      >
-        {reason}
-      </span>
+    <span
+      title={`Fallback reason: ${reason}`}
+      aria-label={`Fallback reason: ${reason}`}
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-amber-800"
+    >
+      <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+      Fallback · rule-based
     </span>
   );
 }
