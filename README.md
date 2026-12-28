@@ -62,7 +62,7 @@ brief[start:end] == quote
 
 An unverified field cannot remain `confirmed`; a field with detected vague language is also downgraded from `confirmed`. Missing evidence is represented as unclear or missing rather than a grounded confirmation.
 
-## Model, API & AI Tool Disclosure
+## Model & API
 
 The primary model is NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` (configurable with `NVIDIA_MODEL`). Without `NVIDIA_API_KEY`, analysis uses the deterministic fallback and returns `source: "fallback"` with a `fallback_reason`. Handled network, timeout, or response parsing/validation failures also use that fallback. Successful model responses are marked `source: "llm"`.
 
