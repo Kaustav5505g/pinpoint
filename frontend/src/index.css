@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-paper: #f6f5f2;
+  --color-sheet: #fbfbfa;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-paper font-serif text-zinc-900 antialiased;
+}
+
+@keyframes pp-card-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgb(24 24 27 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(24 24 27 / 0);
+  }
+}
+
+@keyframes pp-mark-flash {
+  0%,
+  100% {
+    outline-color: rgb(24 24 27 / 0);
+  }
+  30% {
+    outline-color: rgb(24 24 27 / 0.9);
+  }
+}
+
+.pp-card-flash {
+  animation: pp-card-flash 0.9s ease-out 2;
+}
+
+.pp-mark-flash {
+  outline: 2px solid rgb(24 24 27 / 0);
+  outline-offset: 2px;
+  animation: pp-mark-flash 0.7s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
