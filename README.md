@@ -1,8 +1,8 @@
-![Pinpoint — Brief Audit Workbench](assets/pinpoint-logo.png)
+﻿![Pinpoint](assets/pinpoint-logo.png)
 
-# Pinpoint
+**Brief Audit Workbench** — split-view auditor for the 8-field brief contract (`Goal`, `Deliverables`, `Audience`, `Deadline`, `Budget`, `Content & Assets`, `Platform & Constraints`, `Approval Criteria`).
 
-**Brief Audit Workbench** — A split-view project-brief auditor that pairs a client's brief with structured, evidence-backed breakdowns.
+> **Runtime:** Single-service FastAPI (`uvicorn backend.main:app --host 127.0.0.1 --port 8003`) with deterministic fallback (`source: "fallback"`) or NVIDIA NIM (`source: "llm"`).
 
 ## What Pinpoint Does
 
