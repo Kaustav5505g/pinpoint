@@ -10,6 +10,17 @@ from .extractor import analyze_brief
 from .schemas import AnalyzeRequest, AnalyzeResponse
 
 app = FastAPI(title="Pinpoint API", version="0.1.0")
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(title="Pinpoint API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
